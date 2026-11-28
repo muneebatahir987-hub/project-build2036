@@ -1,0 +1,54 @@
+[
+  {
+    "id": "mandideep_sponge_iron",
+    "name": "Mandideep Sponge Iron Unit (MP)",
+    "city": "Bhopal / Mandideep",
+    "sector": "Sponge Iron (DRI)",
+    "lat": 23.10,
+    "lon": 77.51,
+    "co2_percent": 14.0,
+    "so2_ppm": 400,
+    "moisture_percent": 12.0,
+    "flow_rate_nm3_hr": 15000,
+    "flue_temp_c": 115
+  },
+  {
+    "id": "raipur_cement",
+    "name": "Raipur Cement Kiln (CG)",
+    "city": "Raipur",
+    "sector": "Cement",
+    "lat": 21.25,
+    "lon": 81.63,
+    "co2_percent": 18.0,
+    "so2_ppm": 320,
+    "moisture_percent": 10.0,
+    "flow_rate_nm3_hr": 18000,
+    "flue_temp_c": 125
+  },
+  {
+    "id": "jamshedpur_steel",
+    "name": "Jamshedpur Steel Works (JH)",
+    "city": "Jamshedpur",
+    "sector": "Steel Blast Furnace",
+    "lat": 22.80,
+    "lon": 86.20,
+    "co2_percent": 22.0,
+    "so2_ppm": 550,
+    "moisture_percent": 14.0,
+    "flow_rate_nm3_hr": 20000,
+    "flue_temp_c": 135
+  },
+  {
+    "id": "korba_thermal",
+    "name": "Korba Captive Thermal Unit (CG)",
+    "city": "Korba",
+    "sector": "Coal Captive Power",
+    "lat": 22.35,
+    "lon": 82.68,
+    "co2_percent": 13.0,
+    "so2_ppm": 680,
+    "moisture_percent": 11.0,
+    "flow_rate_nm3_hr": 22000,
+    "flue_temp_c": 130
+  }
+]
