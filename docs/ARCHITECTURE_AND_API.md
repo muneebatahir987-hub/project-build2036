@@ -213,3 +213,79 @@ Frontend sends the city coordinates + whether the user clicked "Simulate Spike";
   ]
 }
 ```
+
+---
+
+## Energy Accounting and System Boundary
+
+The project compares the capture and regeneration energy requirements of
+CALF-20 temperature-swing adsorption (TSA) and conventional 30 wt% MEA
+solvent absorption.
+
+### CALF-20 system
+
+- Thermal regeneration duty: approximately 310–340 kWh_th/tCO2.
+- Electrical honeycomb blower consumption: approximately 35–55 kWh_e/tCO2.
+- Combined reported site-energy consumption: approximately 350–390 kWh/tCO2,
+  depending on the selected simulation scenario.
+- The combined API field `energy_mof_kwh_per_tonne` already includes
+  blower electricity.
+
+The accounting relationship is:
+
+`energy_mof_kwh_per_tonne = Q_regen + blower_parasitic_kwh_per_tonne`
+
+The blower field is an informational breakdown. It must not be added again
+to the combined MOF energy field.
+
+### MEA system
+
+- Thermal reboiler duty: approximately 890 kWh_th/tCO2 in the current
+  simulation scenario.
+- Electrical flue-gas blower and solvent pump consumption: approximately
+  40–60 kWh_e/tCO2 additional.
+- The API field `energy_mea_amine_kwh_per_tonne` represents thermal
+  reboiler duty only. It does not include those electrical auxiliaries.
+
+### Lean-rich heat exchanger
+
+The assumed 82% value represents sensible heat-recovery effectiveness
+of the lean-rich heat exchanger (LRHX), transferring heat from hot lean
+solvent to incoming rich solvent.
+
+It does not mean that 82% of total MEA regeneration energy is recovered.
+Reaction heat and stripping-steam requirements are not fully recovered
+by this exchanger.
+
+### CO2 compression boundary
+
+Downstream CO2 compression to pipeline or storage pressure is intentionally
+excluded from both technologies. Compression is treated as a separate
+downstream process and must not be added to only one capture technology.
+
+Actual compression energy depends on inlet pressure, CO2 purity, moisture,
+compressor configuration and delivery pressure.
+
+### Comparison and reporting
+
+Thermal and electrical energy should be reported separately:
+
+- kWh_th/tCO2: thermal regeneration or reboiler duty.
+- kWh_e/tCO2: blower, pump and other electrical consumption.
+
+Any combined kWh/tCO2 figure is a site-energy indicator, not an
+energy-quality-adjusted comparison. The capture and regeneration boundary,
+excluded equipment and auxiliary loads must be disclosed.
+
+The figures in this project are simulation assumptions or projections,
+not experimentally demonstrated plant performance.
+
+### Numerical reconciliation note
+
+The example API response reports 385 kWh/tCO2 for combined MOF energy
+and 42 kWh_e/tCO2 for blower energy. Their difference is 343 kWh/tCO2,
+which is slightly above the separately stated approximate thermal range
+of 310–340 kWh_th/tCO2.
+
+These example values and ranges must be reconciled against the backend
+calculation before being presented as a single verified scenario.

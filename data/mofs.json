@@ -11,8 +11,14 @@
     "hydrophobic": true,
     "acid_stable": false,
     "surface_area_m2_g": 528,
-    "notes": "Physisorbent benchmark; captures CO2 selectively in humid flue gas and regenerates at 60-80C.",
-    "source": "Lin et al., Science 374 (2021)"
+    "notes": "Candidate CO2 adsorbent. Hydrophobicity may reduce water competition but does not mean immunity to humidity. Regeneration at 70C is a provisional simulation setpoint, not a universal operating condition.",
+    "source": "Lin et al., Science 374 (2021)",
+    "data_status": "provisional",
+    "q_max_basis": "Temperature, pressure and humidity conditions require verification.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Approximate adsorption enthalpy; not total regeneration energy.",
+    "regen_temp_status": "Provisional simulation setpoint.",
+    "cp_status": "Provisional; source and measurement conditions required."
   },
   {
     "id": "mfm_300",
@@ -26,8 +32,15 @@
     "hydrophobic": false,
     "acid_stable": true,
     "surface_area_m2_g": 1370,
-    "notes": "Acid- and moisture-resistant guard bed for reversible SO2 and H2O capture upstream of CALF-20.",
-    "source": "Savage et al., Advanced Materials (2016)"
+    "notes": "Candidate SO2 guard-bed material. Published adsorption results do not establish performance in humid, low-concentration industrial flue gas. Water competition and regeneration behaviour require validation.",
+    "source": "Savage et al., Advanced Materials (2016)",
+    "data_status": "provisional",
+    "q_max_basis": "Adsorbate and measurement conditions require verification.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Adsorption enthalpy; adsorbate basis requires verification.",
+    "regen_temp_status": "Provisional simulation setpoint.",
+    "cp_status": "Provisional; source and measurement conditions required.",
+    "acid_stability_note": "The existing boolean is not proof of universal acid resistance or industrial SO2 durability."
   },
   {
     "id": "uio_66",
@@ -41,8 +54,15 @@
     "hydrophobic": false,
     "acid_stable": true,
     "surface_area_m2_g": 1180,
-    "notes": "High thermal and chemical stability guard bed for corrosive SOx/NOx streams.",
-    "source": "Cavka et al., JACS / UiO-66 Acid Stability Literature"
+    "notes": "Candidate chemically robust Zr-based MOF for investigation as a guard-bed material. Do not assume universal acid resistance or proven SO2 removal in humid industrial flue gas.",
+    "source": "Cavka et al., JACS / UiO-66 Acid Stability Literature",
+    "data_status": "provisional",
+    "q_max_basis": "Adsorbate and measurement conditions require verification.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Adsorption enthalpy; adsorbate basis requires verification.",
+    "regen_temp_status": "Provisional simulation setpoint.",
+    "cp_status": "Provisional; source and measurement conditions required.",
+    "acid_stability_note": "Stability depends on framework, defects, functionalisation and exposure conditions."
   },
   {
     "id": "mof_303",
@@ -56,8 +76,14 @@
     "hydrophobic": false,
     "acid_stable": false,
     "surface_area_m2_g": 1200,
-    "notes": "Omar Yaghi lab benchmark demonstrating low-heat (~65C) solar desorption.",
-    "source": "Hanikel et al., Science (2021)"
+    "notes": "Water-harvesting reference material. Included for comparison and moisture-related research only; not a primary CO2 or SO2 capture material in the proposed cascade.",
+    "source": "Hanikel et al., Science (2021)",
+    "data_status": "provisional",
+    "q_max_basis": "Adsorbate and measurement conditions require verification.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Adsorption enthalpy; adsorbate basis requires verification.",
+    "regen_temp_status": "Provisional reference value; regeneration depends on operating conditions.",
+    "cp_status": "Provisional; source and measurement conditions required."
   },
   {
     "id": "zeolite_13x",
@@ -71,8 +97,14 @@
     "hydrophobic": false,
     "acid_stable": false,
     "surface_area_m2_g": 650,
-    "notes": "Traditional solid adsorbent; binds water too tightly and requires 200C+ regeneration.",
-    "source": "Industrial Adsorption Benchmarks"
+    "notes": "Conventional solid adsorbent comparison baseline. Water strongly competes for adsorption sites and can reduce CO2 capture performance. Regeneration temperature is process-dependent.",
+    "source": "Industrial Adsorption Benchmarks",
+    "data_status": "provisional",
+    "q_max_basis": "Temperature, pressure and humidity conditions require verification.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Approximate adsorption enthalpy; not total regeneration energy.",
+    "regen_temp_status": "Illustrative simulation value; not universal.",
+    "cp_status": "Provisional; source and measurement conditions required."
   },
   {
     "id": "mea_amine",
@@ -86,7 +118,13 @@
     "hydrophobic": false,
     "acid_stable": false,
     "surface_area_m2_g": 0,
-    "notes": "Chemisorbent baseline; requires 120-150C boiling and degrades into toxic sludge when exposed to SO2.",
-    "source": "Rochelle, Science 325 (2009)"
+    "notes": "Conventional 30 wt% monoethanolamine solvent benchmark. SO2 can react with amine and form heat-stable salts, increasing solvent-management requirements. Its capacity basis is not directly comparable with MOF mmol/g capacity.",
+    "source": "Rochelle, Science 325 (2009)",
+    "data_status": "provisional",
+    "q_max_basis": "Define separately using solvent loading or working capacity; not directly comparable with MOF capacity.",
+    "working_capacity_mmol_g": null,
+    "delta_h_scope": "Approximate heat of absorption; not total solvent regeneration duty.",
+    "regen_temp_status": "Representative simulation setpoint; actual stripper conditions are process-dependent.",
+    "cp_status": "Provisional; depends on solution concentration and temperature."
   }
 ]
