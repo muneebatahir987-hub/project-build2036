@@ -60,10 +60,11 @@ Your Python function calculates 5 things in order:
    - **Thermal Lag (Realistic Sponge Heating/Cooling):** Because a heavy MOF bed doesn't heat or cool instantly, update its temperature smoothly each hour:
      $$T_{\text{bed}}(t+1) = T_{\text{bed}}(t) + \frac{1}{\tau}\left(T_{\text{target}} - T_{\text{bed}}(t)\right)$$
    - **Dumb Timer Baseline:** Runs a fixed 60-min heat / 60-min cool loop ignoring weather.
-   - **AI Smart Scheduler:**
-     - **Cools the bed** during cool night/morning `ambient_temp_c` hours.
-     - **Heats/Cleans the bed** during peak `furnace_temp_c` hours (using free waste heat!).
-     - Achieves **25–35% electricity savings** vs. the Dumb Timer.
+   - **AI Smart Scheduler (Dynamic Per-Hour Cost Scoring):**
+     - For each of the 24 hours, compute the exact hourly electrical cost of **cooling** (`E_cool(ambient_temp_c)`) and **heating** (`E_heat(ambient_temp_c, furnace_temp_c)` with furnace waste-heat offset).
+     - Compute `cooling_advantage[h] = E_heat[h] - E_cool[h]` and rank all 24 hours dynamically (NOT fixed to night/day — adapts to live Open-Meteo weather & furnace conditions each day).
+     - Apply a **thermal-lag switching penalty** ($\tau = 2.0\text{ h}$, avoiding isolated 1-hour flips) while maintaining ~10–14 `ADSORB_COOL` hours over 24h for daily capture throughput.
+     - Achieves **25–35% electricity savings** vs. the Dumb Timer naturally from the physics equations.
 
 ---
 

@@ -58,6 +58,6 @@ Record screen (1080p using OBS / Loom / Windows Clipchamp) + clear voiceover:
   - Slide $\text{SO}_2$ up to `800 ppm` to trigger the **Red AI Safety Bypass Valve**.
 - **1:15 – 2:05 (Live Demo — Smart Thermal Scheduler):**
   - Show **live Bhopal weather** from Open-Meteo.
-  - Point to the 24-hour graph: AI cools at night and heats during peak furnace waste-heat hours, saving **~30% electricity** vs. the Dumb Timer.
+  - Point to the 24-hour graph: AI dynamically scores every hour using live weather and furnace waste heat (respecting the 2-hour thermal lag), saving **~30% electricity** vs. the Dumb Timer.
   - Click **"Simulate Furnace Spike (180°C)"** and show the feedforward safety alert.
 - **2:05 – 2:30 (Close):** Summarize how VayuMOF AI brings affordable, profitable CCUS to India's industrial corridors.
