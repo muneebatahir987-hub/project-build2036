@@ -65,7 +65,6 @@ flowchart TD
     Changeover -- "Yes" --> Backup["Recommend changeover to backup guard bed"]
     Changeover -- "No" --> Continue["Continue with monitoring"]
     S3 --> By2["Captured CO2\nPotential carbon-credit scenario; not guaranteed revenue"]
-    S3 --> By2["Sellable Byproduct 2:\nPure CO2 -> Carbon Credits (CCTS)"]
 ```
 
 ---
@@ -81,7 +80,7 @@ flowchart TD
     Spike{"Sudden Furnace Spike\n> 150°C Detected?"} -- Yes --> FF["Model Alert / Recommendation:\nOperator review required; not a certified safety interlock"]
     Spike -- No --> Opt["Smart Timing:\nHeat using Free Furnace Waste Heat\nCool using Free Night Air"]
     AI --> Spike
-    Opt --> Out["Result: 24h Schedule Graph\n25-35% Less Electricity vs Dumb Timer"]
+    Opt --> Out["Result: 24h Schedule Graph\nIllustrative savings estimate; not measured plant performance"]
 ```
 
 ---
@@ -233,12 +232,15 @@ solvent absorption.
 - The combined 350–390 kWh/tCO2 figure is an illustrative site-energy sum only. Thermal and electrical energy must be reported separately because they are different energy forms.
 - Do not interpret this range as measured CALF-20 performance. The current model omits or simplifies several contributions, including water desorption, purge/vacuum demand, heat losses, gas heating and cycle-dependent working capacity.
 
-The accounting relationship is:
+Report thermal and electrical energy separately:
 
-`energy_mof_kwh_per_tonne = Q_regen + blower_parasitic_kwh_per_tonne`
+- `Q_regen_kwh_th_per_tonne`: thermal regeneration duty (kWh_th/tCO2).
+- `blower_parasitic_kwh_e_per_tonne`: electrical blower duty (kWh_e/tCO2).
 
-The blower field is an informational breakdown. It must not be added again
-to the combined MOF energy field.
+Do not add these values into a single energy figure without explicitly
+stating that it is a site-energy accounting total and preserving the
+separate thermal and electrical breakdown. They are different energy
+carriers and must not be presented as interchangeable.
 
 ### MEA system
 
