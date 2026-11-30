@@ -33,14 +33,15 @@
     "acid_stable": true,
     "surface_area_m2_g": 1370,
     "notes": "Candidate SO2 guard-bed material. Published adsorption results do not establish performance in humid, low-concentration industrial flue gas. Water competition and regeneration behaviour require validation.",
-    "source": "Savage et al., Advanced Materials (2016)",
+    "source": "Yang et al., Nature Chemistry (2012), DOI: 10.1038/nchem.1457",
     "data_status": "provisional",
     "q_max_basis": "Adsorbate and measurement conditions require verification.",
     "working_capacity_mmol_g": null,
     "delta_h_scope": "Adsorption enthalpy; adsorbate basis requires verification.",
     "regen_temp_status": "Provisional simulation setpoint.",
     "cp_status": "Provisional; source and measurement conditions required.",
-    "acid_stability_note": "The existing boolean is not proof of universal acid resistance or industrial SO2 durability."
+    "acid_stability_note": "The existing boolean is not proof of universal acid resistance or industrial SO2 durability.",
+    "source_note": "Primary reference for NOTT-300(Al), later referred to as MFM-300(Al). Savage et al. (2016) concerns MFM-300(In), not MFM-300(Al). Project performance values remain provisional and are not validated for humid mixed flue gas."
   },
   {
     "id": "uio_66",

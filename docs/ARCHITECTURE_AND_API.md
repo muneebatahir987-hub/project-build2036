@@ -1,6 +1,6 @@
 # VayuMOF AI / CarbonSetu AI — System Architecture, Flow Diagrams & API Contracts
 
-> **In Plain English:** We are building a **software simulator (Digital Twin)** of a **3-layer chimney filter machine** for mid-sized Indian factories. Instead of building real hardware, our software calculates how the filter works, protects it from sulfur damage, saves electricity using live weather, and shows the factory owner how much **₹ profit** they will make.
+> **In Plain English:** VayuMOF AI is a software-based digital twin concept for evaluating a proposed multi-stage flue-gas treatment and carbon-capture process. It uses literature-informed material properties and explicitly identified engineering assumptions to simulate adsorption, thermal scheduling, energy use and illustrative economics. It is not a deployed or experimentally validated capture plant.
 >
 > **Tip for PPT / Export:** Paste any `mermaid` code block below into [mermaid.live](https://mermaid.live) to download high-resolution **PNG / SVG** images for your slides!
 
@@ -56,11 +56,15 @@ flowchart LR
 ```mermaid
 flowchart TD
     In["Hot, Dirty Factory Smoke\n(e.g. 14% CO2, 400 ppm SO2, 115°C, Wet)"] --> S1["Stage 1: Dust Filter (Cyclone / HEPA)\nRemoves Black Ash & Soot"]
-    S1 --> S2["Stage 2: Sulfur Guard Sponge (MFM-300 / UiO-66)\nTraps Moisture & Acidic SO2"]
-    S2 --> Check{"AI Safety Check:\nIs Stage 2 Full? (SO2 > 10 ppm)"}
-    Check -- "No (Clean Gas)" --> S3["Stage 3: CO2 Sponge (CALF-20)\nCaptures Pure CO2 (Re-usable at 60-80°C)"]
-    Check -- "Yes (Full / Leaking!)" --> Bypass["RED ALERT: AI Bypass Valve Opens\nSwitches Smoke to Backup Guard Bed"]
-    S2 --> By1["Sellable Byproduct 1:\nGypsum (for Cement) / Sulfuric Acid"]
+    S1 --> Knockout["Condensate Knockout / Demister\nDrain condensed water before adsorption"]
+    Knockout --> S2["Stage 2: Candidate SO2 Guard Bed\nMFM-300(Al) / UiO-66(Zr)\nPerformance is provisional"]
+    S2 --> Check{"Monitor outlet SO2\nIs concentration above 10 ppm?"}
+    Check -- "No: below monitoring threshold" --> S3["Stage 3: CALF-20 CO2 Adsorbent\nCandidate capture material; regeneration target is provisional"]
+    Check -- "Yes: above monitoring threshold" --> Alarm["Raise outlet-quality alert\nControl response requires operator / system definition"]
+    S2 --> Changeover{"Separate guard-bed changeover criteria:\nInlet SO2 > 600 ppm OR estimated bed life < 6 h?"}
+    Changeover -- "Yes" --> Backup["Recommend changeover to backup guard bed"]
+    Changeover -- "No" --> Continue["Continue with monitoring"]
+    S3 --> By2["Captured CO2\nPotential carbon-credit scenario; not guaranteed revenue"]
     S3 --> By2["Sellable Byproduct 2:\nPure CO2 -> Carbon Credits (CCTS)"]
 ```
 
@@ -68,13 +72,13 @@ flowchart TD
 
 ## 3. Flow Diagram: Problem 2 (Smart Weather-Based Heating/Cooling)
 
-**Why we need this:** A $\text{CO}_2$ sponge needs to be **COOL ($\sim 35^\circ\text{C}$)** to trap $\text{CO}_2$, and **WARM ($\sim 75^\circ\text{C}$)** to release it. Old machines use a dumb fixed timer ("heat 60s, cool 60s") even in $45^\circ\text{C}$ afternoon heat. Our AI checks **live weather** + **furnace heat** to save 25–35% electricity.
+**Why we need this:** The model uses provisional adsorption and regeneration temperature targets (approximately 35–40°C and 70–80°C, respectively). It combines weather forecasts, assumed thermal lag and furnace-temperature inputs to demonstrate scheduling logic. Any 25–35% energy saving is a scenario assumption, not a measured or validated result.
 
 ```mermaid
 flowchart TD
     W["Open-Meteo Live Weather\n(24h Outside Air Temp)"] --> AI["AI Predictive Scheduler\n(Looks 2-4 Hours Ahead + Bed Lag)"]
     F["Furnace Exhaust Temp\n(90°C - 180°C Shift Spikes)"] --> AI
-    Spike{"Sudden Furnace Spike\n> 150°C Detected?"} -- Yes --> FF["Safety Action:\nSpeed Up Cooling Fan / Open Bypass"]
+    Spike{"Sudden Furnace Spike\n> 150°C Detected?"} -- Yes --> FF["Model Alert / Recommendation:\nOperator review required; not a certified safety interlock"]
     Spike -- No --> Opt["Smart Timing:\nHeat using Free Furnace Waste Heat\nCool using Free Night Air"]
     AI --> Spike
     Opt --> Out["Result: 24h Schedule Graph\n25-35% Less Electricity vs Dumb Timer"]
@@ -224,12 +228,10 @@ solvent absorption.
 
 ### CALF-20 system
 
-- Thermal regeneration duty: approximately 310–340 kWh_th/tCO2.
-- Electrical honeycomb blower consumption: approximately 35–55 kWh_e/tCO2.
-- Combined reported site-energy consumption: approximately 350–390 kWh/tCO2,
-  depending on the selected simulation scenario.
-- The combined API field `energy_mof_kwh_per_tonne` already includes
-  blower electricity.
+- Thermal regeneration duty: approximately 310–340 kWh_th/tCO2 in the current simplified model; this is an estimate, not a validated plant duty.
+- Electrical honeycomb blower consumption: approximately 35–55 kWh_e/tCO2 as a scenario assumption; it requires validation against actual flow, pressure drop and blower efficiency.
+- The combined 350–390 kWh/tCO2 figure is an illustrative site-energy sum only. Thermal and electrical energy must be reported separately because they are different energy forms.
+- Do not interpret this range as measured CALF-20 performance. The current model omits or simplifies several contributions, including water desorption, purge/vacuum demand, heat losses, gas heating and cycle-dependent working capacity.
 
 The accounting relationship is:
 
@@ -289,3 +291,47 @@ of 310–340 kWh_th/tCO2.
 
 These example values and ranges must be reconciled against the backend
 calculation before being presented as a single verified scenario.
+
+
+---
+
+## Scientific Validation Status and Model Limitations
+
+**Status:** This project is a literature-informed software prototype. The numerical outputs are simulations based on a mixture of published reference data, simplified equations and explicitly stated assumptions. No laboratory breakthrough tests, pilot-plant trials or industrial validation have been completed for the proposed integrated process.
+
+### Stage 1 — particulate removal
+The 99.2% dust-removal figure is a provisional model input, not a guaranteed cyclone/HEPA system efficiency. Actual performance depends on particle-size distribution, dust loading, filter rating, temperature, pressure drop and maintenance.
+
+### Stage 2 — SO2 and moisture guard
+MFM-300(Al) and UiO-66(Zr) are candidate materials. Their performance under the project's dilute, humid, mixed flue-gas conditions has not been established. Any adsorption capacities, removal percentages and breakthrough times in the simulator are assumptions or conditional calculations, not validated working capacities. Water competition and regeneration behaviour require experimental testing.
+
+The plant moisture values imply that cooling the flue gas to approximately 35°C may cause condensation. A knockout vessel, demister and drain are therefore included as a proposed process step. Their design and performance remain to be engineered.
+
+An outlet SO2 concentration above 10 ppm is a monitoring / outlet-quality alert threshold. It is not, by itself, a defined automatic bypass command. The separately specified guard-bed changeover criteria are inlet SO2 above 600 ppm or estimated primary-bed life below 6 hours. These are prototype control assumptions and require process-safety review.
+
+The API currently estimates bed life from an individual request. Without persistent bed-loading state, it cannot represent cumulative adsorption, actual remaining bed life or validated breakthrough prediction.
+
+A MOF guard bed does not automatically produce saleable gypsum or sulfuric acid. Such products require additional process equipment and chemistry. No byproduct revenue should be assumed in the base economic case unless a separate, modelled recovery process is included.
+
+### Stage 3 — CALF-20 CO2 capture
+CALF-20 is a candidate CO2 adsorbent. A nominal maximum capacity such as 4.0 mmol/g must not be treated as cyclic working capacity under humid, dilute flue-gas conditions. Actual uptake depends on CO2 partial pressure, temperature, humidity, competing gases, cycle conditions and material stability.
+
+The adsorption enthalpy and regeneration temperature are approximate model inputs, not universal constants or guaranteed operating conditions. Capture efficiency cannot be reliably inferred from equilibrium capacity alone; it also depends on sorbent mass, contact time, gas flow, mass transfer, bed geometry and cycle duration. The current simplified efficiency mapping is illustrative only.
+
+### Energy and comparison boundary
+The CALF-20 thermal-duty estimate is based on simplified sensible-heating and adsorption-heat terms. It does not fully account for water desorption, purge or vacuum requirements, heat losses, gas heating, equipment losses or cycle-dependent working capacity. Blower electricity is a separate electrical term.
+
+The MEA value of approximately 890 kWh_th/tCO2 is a thermal reboiler-duty comparison assumption. Electrical auxiliaries are additional. Comparing combined MOF site energy against MEA thermal duty alone is not an equivalent system-boundary comparison.
+
+### Scheduler and economics
+The thermal lag, target temperatures, furnace-spike threshold and claimed energy savings are prototype assumptions. Weather forecasts alone do not establish available waste heat or measured plant energy savings. The scheduler is not a certified safety control system.
+
+Carbon-credit prices, annual revenue, operating cost, profit and payback are scenario outputs, not guaranteed financial returns. Gypsum revenue is excluded unless a separate recovery process is modelled. Results depend on assumed capture rate, uptime, energy prices, material replacement, maintenance and carbon-credit eligibility.
+
+### Recommended next validation steps
+1. Verify material working capacities and selectivity under representative humid mixed-gas conditions.
+2. Measure breakthrough curves and regeneration performance over repeated cycles.
+3. Establish a complete thermal and electrical energy balance with explicit system boundaries.
+4. Validate particulate and condensate-removal equipment assumptions.
+5. Define outlet-SO2 alarm handling and guard-bed changeover logic through process-safety review.
+6. Validate the integrated model against pilot or plant data before making performance or financial claims.
