@@ -192,6 +192,191 @@ def calculate_mof_thermal_energy() -> float:
 def simulate_cascade(request: CascadeSimulateRequest) -> CascadeSimulateResponse:
     """
     Executes the 5-step cascade scrubber simulation and ROI calculation.
+    Returns response conforming to CascadeSimulateResponse, with updated
+    economics (no gypsum revenue) and outlet SO₂ monitoring.
+    """
+    # Validate guard MOF ID (must be supported)
+    allowed_guard_mofs = {"mfm_300", "uio_66"}
+    if request.guard_mof.lower() not in allowed_guard_mofs:
+        raise ValueError(f"Unsupported guard MOF ID: {request.guard_mof}. Supported values: {sorted(allowed_guard_mofs)}")
+    # Validate capture MOF ID (must be CALF-20)
+    if request.capture_mof.lower() != "calf_20":
+        raise ValueError(f"Unsupported capture MOF ID: {request.capture_mof}. Only 'calf_20' is supported.")
+
+    # 1. Stage 1: Cyclone & Soot Removal
+    stage1_dust_removal_pct = 99.2
+
+    # 2. Stage 2: Guard Bed Breakthrough & Safety Bypass Trigger
+    m_so2_kg_hr = calculate_so2_mass_flow(request.flow_rate_nm3_hr, request.so2_ppm)
+    guard_capacity_kg_kg, stage2_guard_mof = get_guard_mof_properties(request.guard_mof)
+    stage2_breakthrough_hours = calculate_guard_breakthrough_hours(m_so2_kg_hr, guard_capacity_kg_kg)
+
+    # Bypass trigger rule (unchanged)
+    bypass_valve_triggered = (request.so2_ppm > 600.0) or (stage2_breakthrough_hours < 6.0)
+    stage2_so2_captured_pct = 97.5
+
+    # 3. Stage 3: Extended Langmuir CO2 Capture
+    q_co2 = calculate_extended_langmuir_loading(
+        request.co2_percent,
+        request.moisture_percent,
+        request.so2_ppm,
+    )
+    efficiency_pct = calculate_co2_capture_efficiency(q_co2)
+
+    # Annual CO2 captured (tonnes/year, 8,000 operating hours)
+    co2_tonnes_yr = (
+        request.flow_rate_nm3_hr *
+        (request.co2_percent / 100.0) *
+        (MOLAR_MASS_CO2 / MOLAR_VOLUME_STP) *
+        (1.0 / 1000.0) *
+        (efficiency_pct / 100.0) *
+        ANNUAL_OPERATING_HOURS
+    )
+
+    stage3_capture_mof = "CALF-20 (Zn)"
+
+    # 4. Energy Calculations (separate thermal and blower)
+    blower_kwh_per_tonne = calculate_blower_parasitic_power(request.flow_rate_nm3_hr, co2_tonnes_yr)
+    # Thermal regeneration duty only (CALF-20)
+    mof_thermal_kwh = calculate_mof_thermal_energy() if co2_tonnes_yr > 0 else 0.0
+    # energy_mof_kwh_per_tonne now represents ONLY thermal duty
+    energy_mof_kwh_per_tonne = round(mof_thermal_kwh, 2)
+    # Separate blower consumption field already present
+    blower_parasitic_kwh_per_tonne = round(blower_kwh_per_tonne, 2)
+    energy_mea_amine_kwh_per_tonne = round(MEA_AMINE_ENERGY_KWH_PER_TONNE, 2)
+
+    # 5. Financial ROI (gypsum revenue removed, by‑product revenue forced to 0)
+    annual_ccts_revenue_lakhs = (co2_tonnes_yr * request.ccts_price_inr_per_tonne) / 100000.0
+    # By‑product revenue is not modelled; set to zero for compatibility
+    annual_byproduct_revenue_lakhs = 0.0
+
+    # OPEX: only electricity cost from blower + maintenance buffer (thermal energy excluded, no price provided)
+    annual_blower_electricity_kwh = co2_tonnes_yr * blower_parasitic_kwh_per_tonne
+    electricity_cost_lakhs = (annual_blower_electricity_kwh * ELECTRICITY_PRICE_INR_PER_KWH) / 100000.0
+    annual_opex_lakhs = electricity_cost_lakhs + MAINTENANCE_BUFFER_OPEX_LAKHS
+
+    # Net profit & Payback (by‑product revenue excluded)
+    net_profit_lakhs_per_year = round((annual_ccts_revenue_lakhs + annual_byproduct_revenue_lakhs) - annual_opex_lakhs, 1)
+    if net_profit_lakhs_per_year > 0:
+        payback_years = round(PLANT_CAPEX_LAKHS / net_profit_lakhs_per_year, 1)
+    else:
+        payback_years = 0.0
+
+    # 6. Outlet SO₂ monitoring (new fields)
+    outlet_so2_ppm = request.so2_ppm * (1 - 0.975)
+    outlet_so2_alert = outlet_so2_ppm > 10.0
+
+    return CascadeSimulateResponse(
+        stage1_dust_removal_pct=round(stage1_dust_removal_pct, 1),
+        stage2_guard_mof=stage2_guard_mof,
+        stage2_so2_captured_pct=round(stage2_so2_captured_pct, 1),
+        stage2_breakthrough_hours=round(stage2_breakthrough_hours, 1),
+        bypass_valve_triggered=bool(bypass_valve_triggered),
+        stage3_capture_mof=stage3_capture_mof,
+        stage3_co2_captured_tonnes_per_year=round(co2_tonnes_yr),
+        co2_capture_efficiency_pct=round(efficiency_pct, 1),
+        energy_mof_kwh_per_tonne=energy_mof_kwh_per_tonne,
+        energy_mea_amine_kwh_per_tonne=energy_mea_amine_kwh_per_tonne,
+        blower_parasitic_kwh_per_tonne=blower_parasitic_kwh_per_tonne,
+        annual_ccts_revenue_lakhs=round(annual_ccts_revenue_lakhs, 1),
+        annual_byproduct_revenue_lakhs=round(annual_byproduct_revenue_lakhs, 1),
+        annual_opex_lakhs=round(annual_opex_lakhs, 1),
+        net_profit_lakhs_per_year=net_profit_lakhs_per_year,
+        payback_years=payback_years,
+        # New backward‑compatible fields
+        outlet_so2_ppm=round(outlet_so2_ppm, 2),
+        outlet_so2_alert=outlet_so2_alert,
+    )
+
+    """
+    Executes the 5-step cascade scrubber simulation and ROI calculation.
+    Returns response conforming to CascadeSimulateResponse, with updated
+    economics (no gypsum revenue) and outlet SO₂ monitoring.
+    """
+    # 1. Stage 1: Cyclone & Soot Removal
+    stage1_dust_removal_pct = 99.2
+
+    # 2. Stage 2: Guard Bed Breakthrough & Safety Bypass Trigger
+    m_so2_kg_hr = calculate_so2_mass_flow(request.flow_rate_nm3_hr, request.so2_ppm)
+    guard_capacity_kg_kg, stage2_guard_mof = get_guard_mof_properties(request.guard_mof)
+    stage2_breakthrough_hours = calculate_guard_breakthrough_hours(m_so2_kg_hr, guard_capacity_kg_kg)
+
+    # Bypass trigger rule (unchanged)
+    bypass_valve_triggered = (request.so2_ppm > 600.0) or (stage2_breakthrough_hours < 6.0)
+    stage2_so2_captured_pct = 97.5
+
+    # 3. Stage 3: Extended Langmuir CO2 Capture
+    q_co2 = calculate_extended_langmuir_loading(
+        request.co2_percent,
+        request.moisture_percent,
+        request.so2_ppm,
+    )
+    efficiency_pct = calculate_co2_capture_efficiency(q_co2)
+
+    # Annual CO2 captured (tonnes/year, 8,000 operating hours)
+    co2_tonnes_yr = (
+        request.flow_rate_nm3_hr *
+        (request.co2_percent / 100.0) *
+        (MOLAR_MASS_CO2 / MOLAR_VOLUME_STP) *
+        (1.0 / 1000.0) *
+        (efficiency_pct / 100.0) *
+        ANNUAL_OPERATING_HOURS
+    )
+
+    stage3_capture_mof = "CALF-20 (Zn)"
+
+    # 4. Energy Calculations (unchanged)
+    blower_kwh_per_tonne = calculate_blower_parasitic_power(request.flow_rate_nm3_hr, co2_tonnes_yr)
+    mof_thermal_kwh = calculate_mof_thermal_energy() if co2_tonnes_yr > 0 else 0.0
+    # Thermal regeneration energy (kWh/tonne) is kept separate from blower electricity.
+    energy_mof_kwh_per_tonne = round(mof_thermal_kwh, 2)
+    energy_mea_amine_kwh_per_tonne = MEA_AMINE_ENERGY_KWH_PER_TONNE
+
+    # 5. Financial ROI (gypsum revenue removed, by‑product revenue forced to 0)
+    annual_ccts_revenue_lakhs = (co2_tonnes_yr * request.ccts_price_inr_per_tonne) / 100000.0
+    # By‑product revenue is not modelled; set to zero for compatibility
+    annual_byproduct_revenue_lakhs = 0.0
+
+    # OPEX: Electricity cost + maintenance buffer
+    annual_electricity_kwh = co2_tonnes_yr * energy_mof_kwh_per_tonne
+    electricity_cost_lakhs = (annual_electricity_kwh * ELECTRICITY_PRICE_INR_PER_KWH) / 100000.0
+    annual_opex_lakhs = electricity_cost_lakhs + MAINTENANCE_BUFFER_OPEX_LAKHS
+
+    # Net profit & Payback (by‑product revenue excluded)
+    net_profit_lakhs_per_year = round((annual_ccts_revenue_lakhs + annual_byproduct_revenue_lakhs) - annual_opex_lakhs, 1)
+    if net_profit_lakhs_per_year > 0:
+        payback_years = round(PLANT_CAPEX_LAKHS / net_profit_lakhs_per_year, 1)
+    else:
+        payback_years = 0.0
+
+    # 6. Outlet SO₂ monitoring (new fields)
+    outlet_so2_ppm = request.so2_ppm * (1 - 0.975)
+    outlet_so2_alert = outlet_so2_ppm > 10.0
+
+    return CascadeSimulateResponse(
+        stage1_dust_removal_pct=round(stage1_dust_removal_pct, 1),
+        stage2_guard_mof=stage2_guard_mof,
+        stage2_so2_captured_pct=round(stage2_so2_captured_pct, 1),
+        stage2_breakthrough_hours=round(stage2_breakthrough_hours, 1),
+        bypass_valve_triggered=bool(bypass_valve_triggered),
+        stage3_capture_mof=stage3_capture_mof,
+        stage3_co2_captured_tonnes_per_year=round(co2_tonnes_yr),
+        co2_capture_efficiency_pct=round(efficiency_pct, 1),
+        energy_mof_kwh_per_tonne=round(energy_mof_kwh_per_tonne),
+        energy_mea_amine_kwh_per_tonne=round(energy_mea_amine_kwh_per_tonne),
+        blower_parasitic_kwh_per_tonne=round(blower_kwh_per_tonne),
+        annual_ccts_revenue_lakhs=round(annual_ccts_revenue_lakhs, 1),
+        annual_byproduct_revenue_lakhs=round(annual_byproduct_revenue_lakhs, 1),
+        annual_opex_lakhs=round(annual_opex_lakhs, 1),
+        net_profit_lakhs_per_year=net_profit_lakhs_per_year,
+        payback_years=payback_years,
+        # New backward‑compatible fields
+        outlet_so2_ppm=round(outlet_so2_ppm, 2),
+        outlet_so2_alert=outlet_so2_alert,
+    )
+
+    """
+    Executes the 5-step cascade scrubber simulation and ROI calculation.
     Returns response strictly conforming to CascadeSimulateResponse.
     """
     # 1. Stage 1: Fly Ash & Soot Removal
@@ -232,7 +417,8 @@ def simulate_cascade(request: CascadeSimulateRequest) -> CascadeSimulateResponse
     # 4. Energy Calculations
     blower_kwh_per_tonne = calculate_blower_parasitic_power(request.flow_rate_nm3_hr, co2_tonnes_yr)
     mof_thermal_kwh = calculate_mof_thermal_energy() if co2_tonnes_yr > 0 else 0.0
-    energy_mof_kwh_per_tonne = mof_thermal_kwh + blower_kwh_per_tonne
+    # Thermal regeneration energy (kWh/tonne) is kept separate from blower electricity.
+    energy_mof_kwh_per_tonne = round(mof_thermal_kwh, 2)
     energy_mea_amine_kwh_per_tonne = MEA_AMINE_ENERGY_KWH_PER_TONNE
 
     # 5. Financial ROI (₹ Lakhs/year)

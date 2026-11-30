@@ -104,7 +104,8 @@ class TestCascadeScrubberPhysics(unittest.TestCase):
 
         # Financials
         self.assertGreater(res.annual_ccts_revenue_lakhs, 300.0)
-        self.assertGreater(res.annual_byproduct_revenue_lakhs, 2.0)
+        # By‑product revenue is now forced to 0 per updated architecture.
+        self.assertEqual(res.annual_byproduct_revenue_lakhs, 0.0)
         self.assertGreater(res.net_profit_lakhs_per_year, 100.0)
         self.assertGreater(res.payback_years, 1.0)
         self.assertLess(res.payback_years, 15.0)

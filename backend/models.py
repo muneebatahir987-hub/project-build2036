@@ -59,6 +59,15 @@ class MOFPreset(BaseModel):
     surface_area_m2_g: Optional[float] = None
     notes: Optional[str] = None
     source: Optional[str] = None
+    # New metadata fields from updated mofs.json
+    data_status: Optional[str] = None
+    q_max_basis: Optional[str] = None
+    working_capacity_mmol_g: Optional[float] = None
+    delta_h_scope: Optional[str] = None
+    regen_temp_status: Optional[str] = None
+    cp_status: Optional[str] = None
+    acid_stability_note: Optional[str] = None
+    source_note: Optional[str] = None
 
 
 class PresetsResponse(BaseModel):
@@ -132,6 +141,9 @@ class CascadeSimulateResponse(BaseModel):
     annual_opex_lakhs: float
     net_profit_lakhs_per_year: float
     payback_years: float
+    # New fields for outlet SO2 monitoring
+    outlet_so2_ppm: float
+    outlet_so2_alert: bool
 
 
 # --- Thermal Scheduler Models (Problem 2) - Contract Reserved ---
