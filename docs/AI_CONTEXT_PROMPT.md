@@ -16,7 +16,7 @@ It solves 2 core problems:
 2. AI Predictive Thermal Scheduler (Problem 2):
    - Pulls live 24h ambient temperature from Open-Meteo API.
    - Models 1st-order bed thermal lag (τ = 2.0h) + furnace exhaust fluctuations.
-   - Replaces "Dumb Fixed Timers" by cooling beds during cool night hours and desorbing during peak furnace waste-heat hours (calculating ~25-35% electricity savings).
+   - Replaces "Dumb Fixed Timers" with a dynamic per-hour scoring algorithm that ranks all 24 hours by cooling/heating favorability (using live ambient temp and furnace waste-heat) and groups them into continuous blocks respecting thermal lag (τ = 2.0h), achieving ~25-35% electricity savings.
    - Includes a "Simulate Furnace Spike (180°C)" feedforward safety alert.
 
 STRICT ARCHITECTURE & FOLDER RULES:

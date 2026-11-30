@@ -18,16 +18,18 @@ Use these clean, physically grounded equations:
 - **Mass flow of $\text{SO}_2$ entering Stage 2 ($\text{kg/hr}$):**
   $$\dot{m}_{\text{SO}_2} = \text{flow\_rate\_nm3\_hr} \times \left(\frac{\text{so2\_ppm}}{10^6}\right) \times \frac{64.06}{22.414}$$
   *(where $64.06\text{ g/mol}$ is $\text{SO}_2$ molar mass and $22.414\text{ L/mol}$ is STP molar volume)*
-- **Guard Bed Capacity:** Assume an SME modular guard bed has $m_{\text{guard}} = 500\text{ kg}$ of MFM-300 (or UiO-66) with $\text{SO}_2$ capacity $q_{\text{SO}_2} = 0.18\text{ kg SO}_2/\text{kg MOF}$ ($\sim 2.8\text{ mmol/g}$):
+- **Guard Bed Capacity:** Assume an SME modular guard bed has $m_{\text{guard}} = 1{,}250\text{ kg}$ of MFM-300 (or UiO-66) with $\text{SO}_2$ capacity $q_{\text{SO}_2} = 0.20\text{ kg SO}_2/\text{kg MOF}$ ($\sim 3.1\text{ mmol/g}$), giving total capacity = $250\text{ kg SO}_2$:
   $$\text{stage2\_breakthrough\_hours} = \frac{m_{\text{guard}} \times q_{\text{SO}_2}}{\max(\dot{m}_{\text{SO}_2}, 0.01)}$$
+  *(For Mandideep 400 ppm @ 15,000 Nm³/hr, this gives ~14.6 hours, matching the API contract example.)*
 
 #### 2. CALF-20 Extended Langmuir Capture (`co2_capture_efficiency_pct` & `stage3_co2_captured_tonnes_per_year`)
 - Partial pressures (at $P_{\text{total}} = 1.013\text{ bar}$):
   - $P_{\text{CO}_2} = (\text{co2\_percent} / 100) \times 1.013$
   - $P_{\text{H}_2\text{O}} = (\text{moisture\_percent} / 100) \times 1.013$ *(reduced by 85% after Stage 2 moisture trap)*
   - $P_{\text{SO}_2,\text{residual}} = (\text{so2\_ppm} / 10^6) \times 1.013 \times (1 - 0.975)$
-- Temperature-adjusted affinity (Van 't Hoff, $T$ in Kelvin $= \text{flue\_temp\_c} + 273.15$, $T_{\text{ads}} \approx 313\text{ K}$ after cooling):
-  - $b_{\text{CO}_2}(T) = 2.8 \times \exp\left(\frac{39000}{8.314} \left(\frac{1}{T} - \frac{1}{298.15}\right)\right)$
+- Temperature-adjusted affinity (Van 't Hoff). **Important:** Stage 3 operates AFTER the gas is cooled to ~35–40°C by the rotary wheel's cool sector; `flue_temp_c` only adds a small inlet penalty:
+  - $T_{\text{ads}} = 308.0 + \max(0,\; (\text{flue\_temp\_c} - 100) \times 0.25)$ (in Kelvin)
+  - $b_{\text{CO}_2}(T) = 4.2 \times \exp\left(\frac{39000}{8.314} \left(\frac{1}{T_{\text{ads}}} - \frac{1}{298.15}\right)\right)$
   - $b_{\text{H}_2\text{O}} = 0.45$ *(low because CALF-20 is hydrophobic)*, $b_{\text{SO}_2} = 8.0$
 - Extended Langmuir loading ($\text{mmol/g}$), with $q_{\max} = 4.0\text{ mmol/g}$:
   $$q_{\text{CO}_2} = \frac{4.0 \cdot b_{\text{CO}_2}(T) \cdot P_{\text{CO}_2}}{1 + b_{\text{CO}_2}(T) P_{\text{CO}_2} + b_{\text{H}_2\text{O}} P_{\text{H}_2\text{O}} + b_{\text{SO}_2} P_{\text{SO}_2,\text{residual}}}$$
@@ -62,16 +64,18 @@ Use these clean, physically grounded equations:
   $$T_{\text{bed}}(t+1) = T_{\text{bed}}(t) + \frac{1}{\tau}\left(T_{\text{target}}(t) - T_{\text{bed}}(t)\right), \quad \tau = 2.0\text{ hours}$$
 - **Is 25–35% hardcoded? NO — calculate it dynamically!**
   - **Dumb Timer Baseline:** Alternates rigidly (`DESORB_HEAT` on odd hours, `ADSORB_COOL` on even hours) regardless of weather or furnace heat. Cooling power rises when `ambient_temp_c` is hot; heating power is full electric.
-  - **AI Predictive Scheduler:**
-    - Picks `ADSORB_COOL` during the coolest ~12 ambient hours (free/cheap ambient cooling!).
-    - Picks `DESORB_HEAT` during the hottest ~12 furnace hours (free waste-heat offset reduces electric heating by up to 50–60%!).
+  - **AI Predictive Scheduler (Dynamic — NOT hardcoded day/night!):**
+    - For each hour, calculate the **energy cost** of cooling (depends on `ambient_temp_c`) and the **energy cost** of heating (depends on `furnace_temp_c` waste-heat offset).
+    - Dynamically choose `ADSORB_COOL` or `DESORB_HEAT` to minimize total kWh at each hour.
+    - Apply a **2-hour thermal lag ($\tau = 2.0\text{ h}$) switching penalty**: only switch modes when the energy savings outweigh the lag cost (this naturally forms smooth multi-hour blocks without hardcoding).
+    - Maintain ~10–14 `ADSORB_COOL` hours over 24h for plant capture throughput.
   - Summing `dumb_kwh` vs. `ai_kwh` across all 24 hours **naturally calculates ~25–35% savings** (`energy_savings_pct`).
 
 ---
 
 ### Q6: $180^\circ\text{C}$ Furnace Spike Behaviour
 - When `simulate_spike == True`:
-  - Set `furnace_temp_c = 180.0` at hour `14:00` (and `168.0` at `15:00` as it decays).
+  - Set `furnace_temp_c = 180.0` at hour `14:00` (and `165.0` at `15:00` as it decays).
   - Set `"spike_alert_triggered": true`.
   - Set `"spike_action_message": "ALERT: 180°C furnace spike detected at 14:00! Feedforward control activated: cooling fans boosted & inlet bypass modulated to prevent premature CO2 desorption."`
   - Keep `bed_temp_c` stabilized near target (e.g., $\le 75^\circ\text{C}$) in the AI schedule!
@@ -89,4 +93,4 @@ Use these clean, physically grounded equations:
   - 30% MEA Amine: $\Delta H_{\text{ads}} \approx -85\text{ kJ/mol}$, regeneration $120\text{–}150^\circ\text{C}$ (Rochelle, *Science* 2009).
   - Live ambient weather: Real hourly data from **Open-Meteo API**.
 - **Illustrative Engineering / SME Assumptions (comment `# ASSUMPTION:` in Python):**
-  - Modular skid bed masses ($500\text{ kg}$ guard / $2,000\text{ kg}$ capture), honeycomb $\Delta P = 10\text{ kPa}$, thermal lag $\tau = 2.0\text{ h}$, SME CAPEX $\approx ₹1,200\text{ Lakhs}$ ($₹12\text{ Cr}$) for payback calculation, electricity rate $₹7/\text{kWh}$, Gypsum price $₹1,200/\text{tonne}$, and simulated hourly furnace temperature curve.
+  - Modular skid bed masses ($1{,}250\text{ kg}$ guard / $2{,}000\text{ kg}$ capture), honeycomb $\Delta P = 10\text{ kPa}$, thermal lag $\tau = 2.0\text{ h}$, SME CAPEX $\approx ₹1{,}200\text{ Lakhs}$ ($₹12\text{ Cr}$) for payback calculation, electricity rate $₹7/\text{kWh}$ (applied to electrical demand only: blower + ~35% of thermal via heat-pump, since waste heat supplies the low-grade $70^\circ\text{C}$ heat), Gypsum price $₹1{,}200/\text{tonne}$, and simulated hourly furnace temperature curve.
