@@ -72,11 +72,17 @@ export function App() {
   const currentPresetMeta =
     presets.find((p) => p.id === selectedPresetId) || presets[0];
 
+  const simDebounceRef = React.useRef<number | null>(null);
   const executeSimulation = useCallback(async (simInput: SimulationInput) => {
     const instant = computeLocalCascadePhysics(simInput);
     setResult(instant);
-    const apiRes = await runCascadeSimulation(simInput);
-    setResult(apiRes);
+    if (simDebounceRef.current) {
+      window.clearTimeout(simDebounceRef.current);
+    }
+    simDebounceRef.current = window.setTimeout(async () => {
+      const apiRes = await runCascadeSimulation(simInput);
+      setResult(apiRes);
+    }, 250);
   }, []);
 
   const loadThermalSchedule = useCallback(

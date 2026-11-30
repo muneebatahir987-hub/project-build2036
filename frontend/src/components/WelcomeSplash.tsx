@@ -34,7 +34,7 @@ export const WelcomeSplash: React.FC<WelcomeSplashProps> = ({
             {!imgError ? (
               <img
                 src={HERO_IMAGE_PATH}
-                alt="Modular two-container VayuMOF carbon and sulfur capture plant installed beside factory chimneys"
+                alt="Modular two-container TORQ carbon and sulfur capture plant installed beside factory chimneys"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="w-full h-full object-cover object-center scale-[1.02] sepia-[0.22] saturate-[0.76] brightness-[0.94] contrast-[0.98]"
@@ -57,8 +57,8 @@ export const WelcomeSplash: React.FC<WelcomeSplashProps> = ({
           >
             <div className="max-w-xl">
               {/* Quiet unboxed brand kicker */}
-              <div className="flex items-center gap-2 text-xs font-medium text-[#C8D3CA] tracking-wide mb-5">
-                <span className="font-semibold text-[#F4F7F4]">VayuMOF</span>
+              <div className="flex items-center gap-2.5 text-xs font-medium text-[#C8D3CA] tracking-wide mb-5">
+                <img src="/torq-logo.png" alt="TORQ" className="h-5 w-auto object-contain" />
                 <span aria-hidden="true">·</span>
                 <span>Modular Carbon &amp; Sulfur Capture Console</span>
               </div>

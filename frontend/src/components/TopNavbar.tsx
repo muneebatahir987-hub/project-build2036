@@ -16,23 +16,30 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 }) => {
   return (
     <header className="sticky top-0 z-30 h-14 bg-[#111814]/92 backdrop-blur-md border-b border-[#25322A] px-4 lg:px-6 flex items-center justify-between gap-8">
-      {/* Zone 1: Single-line Brand Wordmark */}
+      {/* Zone 1: Single-line Brand Logo */}
       <button
         type="button"
         onClick={onReplayWelcome}
         className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] rounded"
         title="View Welcome Screen"
       >
-        <span className="w-7 h-7 rounded-md bg-[#10B981] flex items-center justify-center text-[#052419] font-mono-tech text-xs font-bold">
-          VM
-        </span>
-        <span className="font-display font-bold text-base tracking-tight text-[#F1F6F2]">
-          VayuMOF
-        </span>
+        <img
+          src="/torq-logo.png"
+          alt="TORQ"
+          className="h-7 w-auto object-contain"
+        />
       </button>
 
       {/* Zone 2: Concise single-line navigation links */}
       <nav aria-label="Primary sections" className="flex items-center gap-6">
+        <button
+          type="button"
+          onClick={onReplayWelcome}
+          className="relative py-4 text-sm font-medium text-[#8FA396] hover:text-[#F3F8F4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span>Home</span>
+        </button>
+
         <button
           type="button"
           onClick={() => onTabChange('cascade')}

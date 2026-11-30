@@ -90,7 +90,7 @@ const FRAGMENT_SHADER = `
   float fbm(vec2 p) {
     float v = 0.0;
     float a = 0.52;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 3; i++) {
       v += a * noise(p);
       p = ROT * p * 2.04 + vec2(11.3, 7.1);
       a *= 0.50;
@@ -338,7 +338,7 @@ export const ScrollSmokeOverlay: React.FC<ScrollSmokeOverlayProps> = ({
     const clears: ClearZone[] = [];
 
     const resize = () => {
-      const scale = Math.min(window.devicePixelRatio || 1, 1.0);
+      const scale = 0.4;
       canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
